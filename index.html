@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Smart System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"
+        type="text/javascript"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #121212;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .mobile-container {
+            max-width: 420px;
+            margin: 0 auto;
+            background: #1a1a1a;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        .status-bar {
+            background: #1a1a1a;
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .status-bar h1 {
+            font-size: 18px;
+            font-weight: 500;
+            margin: 0;
+            letter-spacing: -0.3px;
+        }
+
+        .connection-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #2a2a2a;
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            height: 8px;
+            width: 8px;
+            border-radius: 50%;
+            background-color: #666;
+        }
+
+        .status-dot.connected {
+            background-color: #10b981;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+        }
+
+        .content-wrapper {
+            padding: 0;
+            background: #1a1a1a;
+            min-height: calc(100vh - 56px);
+        }
+
+        .login-card {
+            background: #242424;
+            margin: 16px;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .login-card h5 {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            color: #fff;
+            letter-spacing: -0.3px;
+        }
+
+        .form-control {
+            background: #2a2a2a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 12px 14px;
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #fff;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            background: #2a2a2a;
+            border-color: #4a90e2;
+            outline: none;
+            color: #fff;
+        }
+
+        .form-control::placeholder {
+            color: #666;
+        }
+
+        .btn-primary-custom {
+            background: #4a90e2;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: 500;
+            width: 100%;
+            color: white;
+            transition: background 0.2s;
+        }
+
+        .btn-primary-custom:active {
+            background: #3a7bc8;
+        }
+
+        .role-selector {
+            padding: 24px 16px;
+        }
+
+        .role-selector h4 {
+            font-size: 20px;
+            font-weight: 500;
+            margin-bottom: 24px;
+            color: #fff;
+            letter-spacing: -0.3px;
+        }
+
+        .role-btn {
+            background: #242424;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 12px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.2s;
+        }
+
+        .role-btn:active {
+            background: #2a2a2a;
+            transform: scale(0.98);
+        }
+
+        .role-icon {
+            font-size: 40px;
+        }
+
+        .role-text {
+            text-align: left;
+            flex: 1;
+        }
+
+        .role-text h5 {
+            font-size: 16px;
+            font-weight: 500;
+            margin: 0 0 4px 0;
+            color: #fff;
+        }
+
+        .role-text p {
+            font-size: 13px;
+            color: #888;
+            margin: 0;
+        }
+
+        .dashboard-header {
+            background: #242424;
+            padding: 20px;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .dashboard-header.patient {
+            background: #242424;
+        }
+
+        .dashboard-title {
+            font-size: 20px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: #fff;
+            letter-spacing: -0.3px;
+        }
+
+        .dashboard-subtitle {
+            font-size: 13px;
+            color: #888;
+        }
+
+        .request-card {
+            background: #242424;
+            margin: 12px 16px;
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid #2a2a2a;
+            border-left: 3px solid #ef4444;
+        }
+
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .request-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: #fff;
+        }
+
+        .request-type {
+            background: #ef4444;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .request-meta {
+            color: #888;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .btn-ack {
+            background: #10b981;
+            border: none;
+            border-radius: 8px;
+            padding: 11px;
+            font-size: 14px;
+            font-weight: 500;
+            width: 100%;
+            color: white;
+        }
+
+        .btn-ack:active {
+            background: #059669;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+
+        .patient-dashboard {
+            padding: 16px;
+        }
+
+        .patient-id-card {
+            background: #242424;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .patient-id-card label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 8px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .patient-id-card input {
+            text-align: center;
+            font-weight: 500;
+            font-size: 15px;
+            color: #fff;
+        }
+
+        .action-btn {
+            border: none;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 12px;
+            width: 100%;
+            font-size: 15px;
+            font-weight: 500;
+            color: white;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .action-btn:active {
+            transform: scale(0.97);
+        }
+
+        .action-btn.emergency {
+            background: #ef4444;
+        }
+
+        .action-btn.water {
+            background: #06b6d4;
+        }
+
+        .action-btn.medicine {
+            background: #f59e0b;
+        }
+
+        .status-log {
+            background: #242424;
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 20px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .status-log-title {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-log-content {
+            font-size: 13px;
+            color: #fff;
+            padding: 10px;
+            background: #1a1a1a;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .status-log-content.success {
+            background: #064e3b;
+            color: #10b981;
+        }
+
+        .status-log-content.waiting {
+            background: #451a03;
+            color: #f59e0b;
+        }
+
+        .clear-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #ef4444;
+            border: none;
+            color: white;
+            font-size: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            z-index: 1000;
+        }
+
+        .clear-btn:active {
+            transform: scale(0.95);
+        }
+
+        .role-section {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="mobile-container">
+        <div class="status-bar">
+            <h1>🏥 Smart Hospital</h1>
+            <div class="connection-badge">
+                <span id="connectionStatus">Offline</span>
+                <span class="status-dot" id="statusDot"></span>
+            </div>
+        </div>
+
+        <div class="content-wrapper">
+            <div id="loginSection">
+                <div class="login-card">
+                    <h5>Connection Settings</h5>
+                    <input type="text" id="mqttHost" class="form-control" placeholder="MQTT Host"
+                        value="b792fdb090c94990bb0d0398631865e0.s1.eu.hivemq.cloud">
+                    <input type="number" id="mqttPort" class="form-control" placeholder="WSS Port" value="8884">
+                    <input type="text" id="mqttUser" class="form-control" placeholder="Username" value="Test123">
+                    <input type="password" id="mqttPass" class="form-control" placeholder="Password" value="Test1234">
+                    <button class="btn-primary-custom mt-2" onclick="connectMQTT()">Connect</button>
+                </div>
+            </div>
+
+            <div id="roleSelector" class="role-selector" style="display:none;">
+                <h4>Choose role</h4>
+                <button class="role-btn" onclick="setRole('NURSE')">
+                    <div class="role-icon">👩‍⚕️</div>
+                    <div class="role-text">
+                        <h5>Nurse Station</h5>
+                        <p>Monitor patient requests</p>
+                    </div>
+                </button>
+                <button class="role-btn" onclick="setRole('PATIENT')">
+                    <div class="role-icon">🛏️</div>
+                    <div class="role-text">
+                        <h5>Patient Remote</h5>
+                        <p>Request assistance</p>
+                    </div>
+                </button>
+            </div>
+
+            <div id="nurseDashboard" class="role-section">
+                <div class="dashboard-header">
+                    <div class="dashboard-title">Nurse Station</div>
+                    <div class="dashboard-subtitle">Active requests</div>
+                </div>
+                <div id="requestContainer">
+                    <div class="empty-state" id="noDataMsg">
+                        <div class="empty-state-icon">✓</div>
+                        <div>No requests</div>
+                    </div>
+                </div>
+                <button class="clear-btn" onclick="clearLocalList()">×</button>
+            </div>
+
+            <div id="patientDashboard" class="role-section">
+                <div class="dashboard-header patient">
+                    <div class="dashboard-title">Patient Remote</div>
+                    <div class="dashboard-subtitle">Request assistance</div>
+                </div>
+                <div class="patient-dashboard">
+                    <div class="patient-id-card">
+                        <label>Room ID</label>
+                        <input type="text" id="patientId" class="form-control" value="ROOM1/BED1">
+                    </div>
+
+                    <button class="action-btn emergency" onclick="sendRequest('ASSISTANCE')">
+                        <span>🚨</span>
+                        <span>Need Assistance</span>
+                    </button>
+                    <button class="action-btn water" onclick="sendRequest('WATER')">
+                        <span>💧</span>
+                        <span>Need Water</span>
+                    </button>
+                    <button class="action-btn medicine" onclick="sendRequest('MEDICINE')">
+                        <span>💊</span>
+                        <span>Need Medicine</span>
+                    </button>
+
+                    <div class="status-log">
+                        <div class="status-log-title">Status</div>
+                        <div id="patientLog" class="status-log-content">Ready</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let client;
+        let currentRole = "";
+        let activeRequests = {};
+
+        function connectMQTT() {
+            const host = document.getElementById("mqttHost").value;
+            const port = Number(document.getElementById("mqttPort").value);
+            const user = document.getElementById("mqttUser").value;
+            const pass = document.getElementById("mqttPass").value;
+
+            const clientId = "WebClient_" + Math.random().toString(16).substr(2, 8);
+            client = new Paho.MQTT.Client(host, port, clientId);
+            client.onConnectionLost = onConnectionLost;
+            client.onMessageArrived = onMessageArrived;
+
+            const options = {
+                useSSL: true,
+                userName: user,
+                password: pass,
+                onSuccess: onConnect,
+                onFailure: (e) => { alert("Connection Failed: " + e.errorMessage); }
+            };
+
+            document.getElementById("connectionStatus").innerText = "Connecting...";
+            client.connect(options);
+        }
+
+        function onConnect() {
+            document.getElementById("connectionStatus").innerText = "Online";
+            document.getElementById("statusDot").classList.add("connected");
+            document.getElementById("loginSection").style.display = "none";
+            document.getElementById("roleSelector").style.display = "block";
+        }
+
+        function onConnectionLost(responseObject) {
+            if (responseObject.errorCode !== 0) {
+                console.log("onConnectionLost:" + responseObject.errorMessage);
+                document.getElementById("statusDot").classList.remove("connected");
+                document.getElementById("connectionStatus").innerText = "Offline";
+            }
+        }
+
+        function setRole(role) {
+            currentRole = role;
+            document.getElementById("roleSelector").style.display = "none";
+
+            if (role === 'NURSE') {
+                document.getElementById("nurseDashboard").style.display = "block";
+                client.subscribe("hospital/+/+/request");
+                client.subscribe("hospital/+/+/ack");
+
+                console.log("Requesting Sync from Nurse Station...");
+                const message = new Paho.MQTT.Message("sync");
+                message.destinationName = "hospital/sync/req";
+                client.send(message);
+            } else {
+                document.getElementById("patientDashboard").style.display = "block";
+                const pid = document.getElementById("patientId").value;
+                client.subscribe("hospital/" + pid + "/ack");
+            }
+        }
+
+        function onMessageArrived(message) {
+            const topic = message.destinationName;
+            const payload = message.payloadString;
+            console.log("Msg: " + topic + " -> " + payload);
+
+            if (currentRole === 'NURSE') {
+                if (topic.endsWith("/request")) {
+                    handleIncomingRequest(payload);
+                } else if (topic.endsWith("/ack")) {
+                    handleIncomingAck(payload);
+                }
+            } else if (currentRole === 'PATIENT') {
+                if (topic.endsWith("/ack")) {
+                    document.getElementById("patientLog").className = "status-log-content success";
+                    document.getElementById("patientLog").innerText = "Request acknowledged";
+                    setTimeout(() => {
+                        document.getElementById("patientLog").className = "status-log-content";
+                        document.getElementById("patientLog").innerText = "Ready";
+                    }, 3000);
+                }
+            }
+        }
+
+        function handleIncomingRequest(payload) {
+            const parts = payload.split('|');
+            if (parts.length < 3) return;
+            const req = { id: parts[0], type: parts[1], patient: parts[2], time: new Date().toLocaleTimeString() };
+
+            if (!activeRequests[req.id]) {
+                activeRequests[req.id] = req;
+                renderRequests();
+            }
+        }
+
+        function handleIncomingAck(reqId) {
+            if (activeRequests[reqId]) {
+                delete activeRequests[reqId];
+                renderRequests();
+            }
+        }
+
+        function renderRequests() {
+            const container = document.getElementById("requestContainer");
+            const noData = document.getElementById("noDataMsg");
+
+            container.innerHTML = "";
+            const keys = Object.keys(activeRequests);
+
+            if (keys.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">✓</div>
+                        <div>No requests</div>
+                    </div>
+                `;
+                return;
+            }
+
+            keys.forEach(key => {
+                const r = activeRequests[key];
+                const card = document.createElement("div");
+                card.className = "request-card";
+                card.innerHTML = `
+                    <div class="request-header">
+                        <div class="request-title">${r.patient}</div>
+                        <div class="request-type">${r.type}</div>
+                    </div>
+                    <div class="request-meta">
+                        Request ID: ${r.id}<br>
+                        Time: ${r.time}
+                    </div>
+                    <button class="btn-ack" onclick="sendAck('${r.patient}', '${r.id}')">Acknowledge</button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function sendAck(patient, reqId) {
+            const topic = "hospital/" + patient + "/ack";
+            const message = new Paho.MQTT.Message(reqId);
+            message.destinationName = topic;
+            client.send(message);
+            handleIncomingAck(reqId);
+        }
+
+        function clearLocalList() {
+            activeRequests = {};
+            renderRequests();
+        }
+
+        function sendRequest(type) {
+            const pid = document.getElementById("patientId").value;
+            const id = Date.now() + "_" + Math.floor(Math.random() * 1000);
+            const payload = id + "|" + type + "|" + pid;
+            const topic = "hospital/" + pid + "/request";
+
+            client.subscribe("hospital/" + pid + "/ack");
+
+            const message = new Paho.MQTT.Message(payload);
+            message.destinationName = topic;
+            client.send(message);
+
+            document.getElementById("patientLog").className = "status-log-content waiting";
+            document.getElementById("patientLog").innerText = "Request sent...";
+        }
+    </script>
+</body>
+
+</html>
